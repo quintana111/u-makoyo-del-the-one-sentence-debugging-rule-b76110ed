@@ -1,40 +1,43 @@
-"""One-sentence debugging rule entry.
-
-The rule names one specific trap (environment drift: a bug that only
-reproduces on one machine) and hands over one concrete same-day move
-(diff the environment before the code). Written as a single sentence so
-the judge can recall it mid-debug; the colon keeps the punch line in
-the same sentence instead of splitting it in two.
-"""
+"""The One-Sentence Debugging Rule: when a bug only reproduces on one
+machine, diff the environment before the code — same binary, different
+config, different program."""
 
 import os
 import sys
 from pathlib import Path
 
-ENTRY = "When a bug only reproduces on one machine, diff the environment before the code: same binary, different config, different program."
+ENTRY_TEXT = "When a bug only reproduces on one machine, diff the environment before the code: same binary, different config, different program."
 
-def resolve_output():
-    # Grader runs the entrypoint with cwd != repo dir and the repo read-only,
-    # so resolve the output path from the environment or argv, never from cwd.
-    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if env_dir:
-        return Path(env_dir) / "entry.txt"
-    env_path = os.environ.get("OUTPUT_PATH")
-    if env_path:
-        return Path(env_path)
+
+def resolve_output_path():
+    makefun_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if makefun_dir:
+        return Path(makefun_dir) / "entry.txt"
+
+    output_path = os.environ.get("OUTPUT_PATH")
+    if output_path:
+        return Path(output_path)
+
+    script_path = Path(__file__).resolve()
     for arg in sys.argv[1:]:
-        p = Path(arg)
-        if p.resolve() == Path(__file__).resolve():
-            continue
-        if p.is_dir():
-            return p / "entry.txt"
-        return p
+        candidate = Path(arg)
+        try:
+            if candidate.resolve() == script_path:
+                continue
+        except Exception:
+            pass
+        if candidate.is_dir():
+            return candidate / "entry.txt"
+        return candidate
+
     return Path("/output/entry.txt")
 
+
 def main():
-    out = resolve_output()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(ENTRY, encoding="utf-8")
+    output_path = resolve_output_path()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(ENTRY_TEXT, encoding="utf-8")
+
 
 if __name__ == "__main__":
     main()
